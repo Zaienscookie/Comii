@@ -377,3 +377,13 @@ COMII_LIBRARY=./library COMII_DATA=./.comii python run.py
 - [ ] 定期轮换令牌：改 `server.conf` → 重启 → App 与登录页同步
 - [ ] 不要把含账号 / 令牌的文档提交到公开仓库
 - [ ] 备份 `data/`，但别放公网可读目录
+
+## 许可证
+
+本项目采用 **GNU Affero General Public License v3.0 (AGPL-3.0)**。
+
+- 可自由使用、修改、分发，包括商用部署
+- 若修改后通过网络向用户提供服务，需向这些用户提供修改后的源码
+- 完整条款见 [LICENSE](LICENSE)
+
+Copyright (C) 2026 Zaienscookie
