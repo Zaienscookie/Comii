@@ -517,7 +517,7 @@ function renderPdfCard(item, i) {
 }
 
 function renderSeriesCard(item, i) {
-  const sub = item.subkind || (item.videos ? "video" : "manga");
+  const sub = item.subkind || (item.kind === "video" ? "video" : (item.videos ? "video" : "manga"));
   const card = document.createElement("div");
   card.className = "card" + (sub === "video" ? " video" : "");
   card.dataset.name = item.name;
@@ -553,7 +553,7 @@ function renderSeriesCard(item, i) {
     </div>
     <div class="card-body">
       <div class="card-title">${escapeHtml(item.name)}</div>
-      <div class="card-meta">${sub === "video" ? item.videos + " 集" : sub === "manga" ? item.images + " 页" : item.images + " 图 · " + item.videos + " 视频"}</div>
+      <div class="card-meta">${sub === "video" ? ((item.videos || item.video_count || 0) + " 集") : sub === "manga" ? item.images + " 页" : item.images + " 图 · " + item.videos + " 视频"}</div>
     </div>
     ${progressHtml}
     <div class="card-actions">
@@ -671,7 +671,7 @@ function openItem(item) {
   const base = KomiConfig.serverBase();
   // 使用完整多级路径 (移入文件夹后的漫画/视频需要完整路径)
   const target = item.path || item.name;
-  const kind = item.kind === "pdf" ? "pdf" : (item.subkind || (item.videos ? "video" : "manga"));
+  const kind = item.kind === "pdf" ? "pdf" : (item.kind === "video" ? "video" : (item.subkind || (item.videos ? "video" : "manga")));
   if (kind === "pdf") {
     location.href = base + `/static/pdf.html?p=${encodeURIComponent(target)}`;
     return;
