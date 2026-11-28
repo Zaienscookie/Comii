@@ -149,6 +149,17 @@ def legacy_index() -> HTMLResponse:
 
 
 # ------------------------------------------------------------------ data
+def _clean_obj(value):
+    """递归清洗非 UTF-8 文件名（surrogate）导致的 JSON 序列化失败。"""
+    if isinstance(value, str):
+        return library.clean_text(value)
+    if isinstance(value, list):
+        return [_clean_obj(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _clean_obj(item) for key, item in value.items()}
+    return value
+
+
 def _filter_tree(nodes, keep):
     result = []
     for node in nodes:
@@ -172,7 +183,7 @@ def tree(request: Request) -> dict:
             path = node.get("path", "") if isinstance(node, dict) else ""
             return auth.can_see_path(user, path)
         nodes = _filter_tree(nodes, keep)
-    return {"tree": nodes}
+    return {"tree": _clean_obj(nodes)}
 
 
 @router.get("/gallery")
@@ -199,7 +210,7 @@ def gallery(request: Request, kind: str = "all", limit: int = 300, offset: int =
                 "mtime": row["mtime"],
             }
         )
-    return {"items": items, "total": total}
+    return _clean_obj({"items": items, "total": total})
 
 
 @router.post("/cover")
@@ -212,7 +223,7 @@ def cover(payload: dict) -> dict:
 def series(request: Request, series: str) -> dict:
     auth.require_path(request, series, "view")
     detail = library.series_detail(series)
-    return {"name": detail.name, "images": detail.images, "videos": detail.videos}
+    return _clean_obj({"name": detail.name, "images": detail.images, "videos": detail.videos})
 
 
 @router.get("/settings")
