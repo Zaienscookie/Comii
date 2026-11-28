@@ -24,6 +24,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from .api.ai import router as ai_router
 from .api.auth import router as auth_router
@@ -151,6 +152,9 @@ async def access_gate(request: Request, call_next):
         if not supplied or not settings.check_token(supplied):
             return JSONResponse(status_code=401, content={"detail": "无效的服务器访问令牌"})
     response = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        # 静态资源带 ?v= 版本号，可长期缓存
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     # 敏感媒体：只允许私有缓存（浏览器/App 本地），绝不允许 CDN/代理共享缓存
     path_now = request.url.path
     if request.method == "GET" and (
@@ -248,6 +252,7 @@ def create_api_app() -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
+    api.add_middleware(GZipMiddleware, minimum_size=1024)
     _add_middleware(api)
     api.middleware("http")(access_gate)
     api.include_router(auth_router)

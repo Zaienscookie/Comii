@@ -169,82 +169,37 @@ function kindLabel(kind) {
 
 async function loadLibrary() {
   if (viewMode === "photos") return;
+  // 先给骨架，避免“等很久才出现”
+  if (!libraryData.series || !libraryData.series.length) {
+    grid.innerHTML = Array.from({ length: 8 }).map(() =>
+      '<div class="skeleton-card"><div class="skeleton-thumb"></div><div class="skeleton-line"></div></div>'
+    ).join("");
+  }
   try {
-    const res = await KomiConfig.fetch("/api/tree");
+    // 单层浏览：比全量 /api/tree（数 MB）快很多
+    const res = await KomiConfig.fetch(`/api/v1/browse?path=${encodeURIComponent(currentPath || "")}`);
     const data = await res.json();
-    // 找当前路径对应的子项
-    let items = data.tree || [];
-    if (currentPath) {
-      // 逐段下钻
-      const parts = currentPath.split("/").filter(Boolean);
+    libraryData = { series: data.items || [], tree: [] };
+    renderBreadcrumb();
+    render();
+  } catch (e) {
+    try {
+      const res = await KomiConfig.fetch("/api/tree");
+      const data = await res.json();
+      let items = data.tree || [];
+      const parts = (currentPath || "").split("/").filter(Boolean);
       let node = items;
       for (let i = 0; i < parts.length; i++) {
-        const found = (node || []).find(it => it.name === parts[i] && it.kind === "folder");
+        const found = (node || []).find(it => it.name === parts[i] && (it.kind === "folder" || it.kind === "album"));
         if (!found) break;
         node = found.children || [];
       }
-      items = node;
+      libraryData = { series: node, tree: data.tree || [] };
+      render();
+    } catch (_) {
+      toast("加载失败，请重试");
     }
-    libraryData = { series: items, tree: data.tree || [] };
-
-    // 根目录就是相册列表；支持 ?path= 深链直接进某个相册
-    if (!bootstrapped) {
-      bootstrapped = true;
-      const params = new URLSearchParams(location.search);
-      const wanted = params.get("path");
-      if (wanted) {
-        currentPath = wanted.replace(/^\/+|\/+$/g, "");
-        return loadLibrary();
-      }
-    }
-
-    // 相册只按真实文件夹展示，不再有「全部/漫画/视频」聚合页
-    gallery = null;
-    galleryTotal = 0;
-    mediaItems = [];
-    if (currentPath && !query) {
-      try {
-        const sres = await KomiConfig.fetch(`/api/series/${encodeURIComponent(currentPath)}`);
-        if (sres.ok) {
-          const detail = await sres.json();
-          (detail.images || []).forEach((name, index) => {
-            mediaItems.push({ name, index, isVideo: false });
-          });
-          (detail.videos || []).forEach((name) => {
-            mediaItems.push({ name, index: 0, isVideo: true });
-          });
-        }
-      } catch (err) {
-        mediaItems = [];
-      }
-    }
-    selectedMedia.clear();
-    updateMediaBar();
-
-    updateHero();
-    render();
-  } catch (e) {
-    heroSub.textContent = "加载失败";
-    toast("无法加载库，请检查后端服务或服务器设置");
   }
-}
-
-function updateHero() {
-  const count = (libraryData.series || []).length;
-  heroSub.textContent = currentPath ? `${count} 个子相册` : `${count} 个相册`;
-}
-
-function matches(item) {
-  if (item.kind === "folder") {
-    // 文件夹按创建时选择的类型归类；没有类型的文件夹在两个分类中都显示
-    const kind = item.forced_type || "";
-    if (filter !== "all" && kind && kind !== "mixed" && kind !== filter) return false;
-    return !query || item.name.toLowerCase().includes(query.toLowerCase());
-  }
-  const sub = item.subkind || (item.videos ? "video" : "manga");
-  if (filter !== "all" && sub !== filter) return false;
-  if (query && !item.name.toLowerCase().includes(query.toLowerCase())) return false;
-  return true;
 }
 
 function render() {
