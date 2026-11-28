@@ -178,10 +178,14 @@ async function loadLibrary() {
   try {
     // 单层浏览：比全量 /api/tree（数 MB）快很多
     const res = await KomiConfig.fetch(`/api/v1/browse?path=${encodeURIComponent(currentPath || "")}`);
-    const data = await res.json();
-    libraryData = { series: data.items || [], tree: [] };
-    renderBreadcrumb();
-    render();
+    const data = res.ok ? await res.json() : null;
+    if (data && Array.isArray(data.items)) {
+      libraryData = { series: data.items, tree: [] };
+      renderBreadcrumb();
+      render();
+      return;
+    }
+    throw new Error("browse unavailable");
   } catch (e) {
     try {
       const res = await KomiConfig.fetch("/api/tree");

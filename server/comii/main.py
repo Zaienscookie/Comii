@@ -349,6 +349,7 @@ def create_web_app() -> FastAPI:
     _add_middleware(web)
     web.middleware("http")(access_gate)
     web.include_router(auth_router)
+    web.include_router(router)
     web.include_router(legacy_router)
     web.include_router(ai_router)
     _add_web_pages(web)
