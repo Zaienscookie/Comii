@@ -87,7 +87,7 @@ fun SettingsTab(state: AppState, nav: NavHostController) {
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(14.dp))
-        LargeTitle("设置", "Comii 3.7.10-beta")
+        LargeTitle("设置", "Comii 3.7.11-beta")
         var edgeText by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
         androidx.compose.runtime.LaunchedEffect(state.serverUrl) {
             edgeText = runCatching { state.repository.tunnelEdge() }.getOrNull()?.let { t ->
@@ -293,7 +293,7 @@ fun SettingsTab(state: AppState, nav: NavHostController) {
                                 checking = false
                                 repository.settings.lastUpdateCheck = System.currentTimeMillis()
                                 if (info == null) {
-                                    state.showToast("已是最新版本")
+                                    state.showToast("已是最新版本 v${com.comii.app.data.AppUpdater.currentVersionName}")
                                 } else {
                                     manualUpdate = info
                                 }
