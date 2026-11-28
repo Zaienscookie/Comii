@@ -81,6 +81,8 @@ def _payload(payload: AiChatRequest) -> bytes:
         "messages": [_dump(message) for message in payload.messages],
         "temperature": payload.temperature,
         "stream": payload.stream,
+        # 全程不走思考（Yachiyo / OpenAI 兼容网关）
+        "custom_extra_body": {"reasoning_effort": "none"},
     }
     return json.dumps(body, ensure_ascii=False).encode("utf-8")
 

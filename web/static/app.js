@@ -251,7 +251,8 @@ function render() {
   refreshBackBtn();
   document.body.classList.remove("gallery-mode");
   grid.classList.remove("gallery-grid");
-  const items = (query ? (searchResults || []) : (tagResults || libraryData.series)).slice();
+  const srcItems = query ? (searchResults || []) : (tagResults || libraryData.series || []);
+  const items = Array.isArray(srcItems) ? srcItems.slice() : [];
   items.sort((a, b) => {
     const fa = a.name === "收藏夹" ? 0 : 1;
     const fb = b.name === "收藏夹" ? 0 : 1;
