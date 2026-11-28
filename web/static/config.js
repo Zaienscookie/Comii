@@ -40,7 +40,14 @@ const KomiConfig = (() => {
 
   // Fetch wrapper that always uses the configured server.
   async function fetch(path, opts = {}) {
-    return window.fetch(url(path), opts);
+    const res = await window.fetch(url(path), opts);
+    // 会话失效：统一回登录页，避免页面空白
+    if (res.status === 401 && !location.pathname.endsWith("/login.html")) {
+      const next = encodeURIComponent(location.pathname + location.search);
+      location.href = "/login.html?next=" + next;
+      throw new Error("未登录");
+    }
+    return res;
   }
 
   function setServer(s) {
