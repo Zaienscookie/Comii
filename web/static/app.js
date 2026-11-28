@@ -225,7 +225,7 @@ function render() {
   syncSegments();
 
   items.forEach((item, i) => {
-    if (item.kind === "folder") {
+    if (item.kind === "folder" || item.kind === "album") {
       grid.appendChild(renderFolderCard(item, i));
     } else if (item.kind === "pdf") {
       grid.appendChild(renderPdfCard(item, i));
