@@ -715,9 +715,20 @@ def tunnel_edge(request: Request) -> dict:
     auth.require_user(request)
     path = settings.data_root / "tunnel_edge.json"
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"edge": "unknown", "region": "unknown", "advice": "暂时没有边缘信息"}
+        data = {"edge": "unknown", "region": "unknown", "advice": ""}
+    # 以 Cloudflare 请求头为准：cf-ipcountry = 访客所在国家，cf-ray 结尾 = 实际边缘节点
+    country = (request.headers.get("cf-ipcountry") or "").strip().upper()
+    ray = (request.headers.get("cf-ray") or "").strip()
+    colo = ray.rsplit("-", 1)[-1].upper() if "-" in ray else ""
+    if country and country not in ("XX", "T1"):
+        data["region"] = country
+        data["country"] = country
+    if colo:
+        data["edge"] = colo
+    data.pop("advice", None)
+    return data
 
 
 # ---------------------------------------------------------------- personas

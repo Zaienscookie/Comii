@@ -78,7 +78,10 @@ fun AiScreen(state: AppState, nav: NavHostController) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                LargeTitle("AI", "${personas.size} 个角色 · 对话只存在本机")
+                LargeTitle(
+                    "AI",
+                    "${personas.size} 个角色 · " + if (state.authRole == "owner" || state.authRole == "admin") "已连接服务端" else "对话只存在本机",
+                )
             }
             IconButton(onClick = { nav.navigate("ai/settings") }) {
                 Icon(Icons.Rounded.Settings, contentDescription = "AI 设置", tint = palette.accent)

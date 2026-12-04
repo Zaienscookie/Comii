@@ -87,11 +87,12 @@ fun SettingsTab(state: AppState, nav: NavHostController) {
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(14.dp))
-        LargeTitle("设置", "Comii 3.8.1-beta")
+        LargeTitle("设置", "Comii 3.8.2-beta")
         var edgeText by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
         androidx.compose.runtime.LaunchedEffect(state.serverUrl) {
             edgeText = runCatching { state.repository.tunnelEdge() }.getOrNull()?.let { t ->
-                if (t.edge == "unknown") null else "${t.edge} · ${t.advice.take(16)}"
+                if (t.edge == "unknown" && t.region == "unknown") null
+                else listOf(t.region, t.edge).filter { it.isNotBlank() && it != "unknown" }.joinToString(" · ")
             }
         }
         Spacer(Modifier.height(18.dp))

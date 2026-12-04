@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -99,6 +100,7 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
     var conversation by remember { mutableStateOf<Conversation?>(null) }
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
+    var pendingRetract by remember { mutableStateOf<Int?>(null) }
     var attachPath by remember { mutableStateOf<String?>(null) }
     var cameraPath by remember { mutableStateOf<String?>(null) }
     var pendingText by remember { mutableStateOf("") }
@@ -360,6 +362,7 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
             }
             IconButton(onClick = {
                 switchConversation(ai.createConversation(personaId))
+                scope.launch { runCatching { state.pushAiState() } }
             }) {
                 Icon(Icons.Rounded.Add, contentDescription = "新对话", tint = palette.accent)
             }
@@ -369,6 +372,22 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
             IconButton(onClick = { nav.navigate("ai/persona?personaId=${personaId}") }) {
                 Icon(Icons.Rounded.Edit, contentDescription = "编辑角色", tint = palette.accent)
             }
+        }
+
+        pendingRetract?.let { index ->
+            AlertDialog(
+                onDismissRequest = { pendingRetract = null },
+                title = { Text("撤回消息") },
+                text = { Text("撤回这条消息及其之后的内容？撤回后提问会放回输入框，可修改再发。") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val target = pendingRetract
+                        pendingRetract = null
+                        if (target != null) retractFrom(target)
+                    }) { Text("撤回", color = palette.danger) }
+                },
+                dismissButton = { TextButton(onClick = { pendingRetract = null }) { Text("取消") } },
+            )
         }
 
         if (error != null) {
@@ -399,7 +418,7 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
                     messages,
                     key = { _, it -> it.timestamp.toString() + it.role + it.content.hashCode() },
                 ) { index, message ->
-                    MessageBubble(message, onLongPress = { retractFrom(index) })
+                    MessageBubble(message, onLongPress = { pendingRetract = index })
                 }
                 if (streaming) {
                     item(key = "streaming") {
@@ -500,6 +519,7 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = {
                         switchConversation(ai.createConversation(personaId))
+                        scope.launch { runCatching { state.pushAiState() } }
                         showSessions = false
                     }) { Text("新对话", color = palette.accent) }
                 }
@@ -527,6 +547,7 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
                         }
                         IconButton(onClick = {
                             ai.deleteConversation(session.id)
+                            scope.launch { runCatching { state.pushAiState() } }
                             if (session.id == conversation?.id) {
                                 val remaining = ai.conversations(personaId)
                                 val next = remaining.firstOrNull() ?: ai.createConversation(personaId)
