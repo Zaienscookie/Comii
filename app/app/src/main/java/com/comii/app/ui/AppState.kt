@@ -23,6 +23,28 @@ class AppState(
         com.comii.app.data.AuthTokenProvider.accessToken = repository.settings.accessToken
     }
 
+    /** owner/admin：把 AI 人格与会话和服务器对齐（viewer 本地，403 自动跳过）。 */
+    suspend fun syncAiState() {
+        val api = runCatching { repository.apiOrNull() }.getOrNull() ?: return
+        val remote = runCatching { api.aiStateGet() }.getOrNull() ?: return
+        runCatching {
+            val obj = org.json.JSONObject(remote)
+            val updated = obj.optDouble("updatedAt", 0.0)
+            val state = obj.opt("state")
+            val local = ai.lastActivity() / 1000.0
+            if (state != null && state.toString() != "null" && updated > local) {
+                ai.importJson(state.toString())
+            } else if (updated == 0.0) {
+                runCatching { api.aiStatePut(ai.exportJson()) }
+            }
+        }
+    }
+
+    suspend fun pushAiState() {
+        val api = runCatching { repository.apiOrNull() }.getOrNull() ?: return
+        runCatching { api.aiStatePut(ai.exportJson()) }
+    }
+
     var serverUrl by mutableStateOf(repository.settings.serverUrl)
         private set
 
@@ -270,9 +292,5 @@ object Routes {
     fun pdf(path: String) = "pdf/${encode(path)}"
     fun player(path: String, name: String) = "player/${encode(path)}/${encode(name)}"
     fun upload(folder: String) = "upload/${encode(folder)}"
+
 }
-
-
-
-
-

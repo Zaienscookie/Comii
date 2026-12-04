@@ -175,6 +175,16 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
         }.onFailure { error = "无法打开相机：${it.message}" }
     }
 
+    LaunchedEffect(Unit) {
+        runCatching { state.syncAiState() }
+        reloadKey += 1
+    }
+
+    LaunchedEffect(messages.size) {
+        kotlinx.coroutines.delay(1500)
+        runCatching { state.pushAiState() }
+    }
+
     LaunchedEffect(personaId, reloadKey) {
         val conversations = ai.conversations(personaId)
         val current = conversations.firstOrNull() ?: ai.createConversation(personaId)
@@ -249,6 +259,20 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
                 }
             },
         )
+    }
+
+    fun retractLast() {
+        if (streaming) return
+        val current = conversation ?: return
+        val list = ai.conversation(current.id)?.messages ?: messages
+        val lastUser = list.indexOfLast { it.role == "user" }
+        if (lastUser < 0) return
+        val prompt = list[lastUser].content
+        val kept = list.take(lastUser)
+        ai.replaceMessages(current.id, kept)
+        messages = kept
+        draft = prompt
+        state.showToast("已撤回，可修改后重新发送")
     }
 
     fun submit() {
@@ -334,6 +358,9 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
             }
             IconButton(onClick = { showSessions = true }) {
                 Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "会话", tint = palette.accent)
+            }
+            TextButton(onClick = { retractLast() }) {
+                Text("鎾ゅ洖", color = palette.accent, fontSize = 12.sp)
             }
             IconButton(onClick = { nav.navigate("ai/persona?personaId=${personaId}") }) {
                 Icon(Icons.Rounded.Edit, contentDescription = "编辑角色", tint = palette.accent)

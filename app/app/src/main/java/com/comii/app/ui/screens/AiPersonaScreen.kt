@@ -74,6 +74,7 @@ fun AiPersonaScreen(state: AppState, personaId: String?, nav: NavHostController)
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
     var tagline by remember { mutableStateOf(existing?.tagline.orEmpty()) }
     var systemPrompt by remember { mutableStateOf(existing?.systemPrompt.orEmpty()) }
+    var identity by remember { mutableStateOf(existing?.identity.orEmpty()) }
     var pluginIds by remember { mutableStateOf(existing?.pluginIds.orEmpty()) }
     var temperature by remember { mutableFloatStateOf((existing?.temperature ?: 0.8).toFloat()) }
     var proactive by remember { mutableStateOf(existing?.proactive ?: false) }
@@ -107,6 +108,7 @@ fun AiPersonaScreen(state: AppState, personaId: String?, nav: NavHostController)
             name = name.trim(),
             tagline = tagline.trim(),
             systemPrompt = systemPrompt.trim(),
+            identity = identity.trim(),
             greeting = existing?.greeting.orEmpty(),
             memory = existing?.memory.orEmpty(),
             color = existing?.color ?: PERSONA_COLORS[0],

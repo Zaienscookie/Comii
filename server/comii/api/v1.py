@@ -58,7 +58,7 @@ from ..services import (
     trash,
     updates,
 )
-from ..services import pdfs, personas
+from ..services import ai_state, pdfs, personas
 
 router = APIRouter(prefix=settings.api_prefix, tags=["comii"])
 
@@ -721,6 +721,26 @@ def tunnel_edge(request: Request) -> dict:
 
 
 # ---------------------------------------------------------------- personas
+@router.get("/ai/state")
+def ai_state_get(request: Request) -> dict:
+    user = auth.require_role(request, "owner", "admin")
+    return ai_state.load(int(user["id"]))
+
+
+@router.put("/ai/state")
+def ai_state_put(request: Request, payload: dict) -> dict:
+    user = auth.require_role(request, "owner", "admin")
+    updated = ai_state.save(int(user["id"]), payload.get("state") or {})
+    return {"status": "ok", "updatedAt": updated}
+
+
+@router.delete("/ai/state")
+def ai_state_delete(request: Request) -> dict:
+    user = auth.require_role(request, "owner", "admin")
+    ai_state.clear(int(user["id"]))
+    return {"status": "ok"}
+
+
 @router.get("/personas")
 def personas_list(request: Request) -> dict:
     user = auth.require_user(request)
@@ -730,6 +750,7 @@ def personas_list(request: Request) -> dict:
 @router.post("/personas")
 def personas_upsert(request: Request, payload: dict) -> dict:
     user = auth.require_user(request)
+    payload.setdefault("identity", "")
     return personas.upsert(int(user["id"]), payload)
 
 

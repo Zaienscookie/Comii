@@ -125,6 +125,19 @@ class AiRepository(context: Context) {
         return conversation
     }
 
+    fun replaceMessages(id: String, messages: List<ChatMessage>) {
+        synchronized(lock) {
+            state = state.copy(
+                conversations = state.conversations.map {
+                    if (it.id == id) it.copy(messages = messages, updatedAt = now()) else it
+                }
+            )
+        }
+        persist()
+    }
+
+    fun lastActivity(): Long = snapshot().conversations.maxOfOrNull { it.updatedAt } ?: 0L
+
     fun deleteConversation(id: String) {
         synchronized(lock) {
             state = state.copy(conversations = state.conversations.filterNot { it.id == id })

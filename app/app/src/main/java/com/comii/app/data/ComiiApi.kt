@@ -325,6 +325,9 @@ class ComiiApi(val baseUrl: String) {
         }
         return builder.build()
     }
+
+    suspend fun aiStateGet(): String = get("/ai/state")
+
+    suspend fun aiStatePut(stateJson: String): String =
+        put("/ai/state", "{\"state\":$stateJson}")
 }
-
-

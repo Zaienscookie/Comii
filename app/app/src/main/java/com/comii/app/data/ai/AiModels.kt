@@ -61,6 +61,8 @@ data class Persona(
     val name: String,
     val tagline: String = "",
     val systemPrompt: String = "",
+    /** 用户自己的身份设定（可留空），与人格一起注入上下文。 */
+    val identity: String = "",
     val greeting: String = "",
     /** 长期记忆 / 用户档案，每次对话都会注入。 */
     val memory: String = "",

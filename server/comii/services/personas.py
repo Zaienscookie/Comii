@@ -53,6 +53,7 @@ def upsert(user_id: int, payload: dict[str, Any]) -> dict[str, Any]:
             "greeting": str(payload.get("greeting") or "")[:2000],
             "avatar": str(payload.get("avatar") or "")[:300],
             "color": int(payload.get("color") or 0),
+            "identity": str(payload.get("identity") or "")[:4000],
             "updated_at": time.time(),
         }
         existing = next((i for i, item in enumerate(items) if item.get("id") == record["id"]), -1)
