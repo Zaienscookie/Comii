@@ -1,6 +1,9 @@
 package com.comii.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.clickable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -261,18 +264,22 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
         )
     }
 
-    fun retractLast() {
+    fun retractFrom(index: Int) {
         if (streaming) return
         val current = conversation ?: return
         val list = ai.conversation(current.id)?.messages ?: messages
-        val lastUser = list.indexOfLast { it.role == "user" }
-        if (lastUser < 0) return
-        val prompt = list[lastUser].content
-        val kept = list.take(lastUser)
+        if (index !in list.indices) return
+        var start = index
+        if (list[start].role != "user") {
+            val prev = list.subList(0, start).indexOfLast { it.role == "user" }
+            start = if (prev >= 0) prev else 0
+        }
+        val prompt = list.getOrNull(start)?.takeIf { it.role == "user" }?.content
+        val kept = list.take(start)
         ai.replaceMessages(current.id, kept)
         messages = kept
-        draft = prompt
-        state.showToast("已撤回，可修改后重新发送")
+        if (prompt != null) draft = prompt
+        state.showToast("已撤回该条及之后的消息，可修改后重发")
     }
 
     fun submit() {
@@ -359,9 +366,6 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
             IconButton(onClick = { showSessions = true }) {
                 Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "会话", tint = palette.accent)
             }
-            TextButton(onClick = { retractLast() }) {
-                Text("鎾ゅ洖", color = palette.accent, fontSize = 12.sp)
-            }
             IconButton(onClick = { nav.navigate("ai/persona?personaId=${personaId}") }) {
                 Icon(Icons.Rounded.Edit, contentDescription = "编辑角色", tint = palette.accent)
             }
@@ -391,8 +395,11 @@ fun AiChatScreen(state: AppState, personaId: String, nav: NavHostController) {
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(messages, key = { it.timestamp.toString() + it.role + it.content.hashCode() }) { message ->
-                    MessageBubble(message)
+                itemsIndexed(
+                    messages,
+                    key = { _, it -> it.timestamp.toString() + it.role + it.content.hashCode() },
+                ) { index, message ->
+                    MessageBubble(message, onLongPress = { retractFrom(index) })
                 }
                 if (streaming) {
                     item(key = "streaming") {
@@ -581,8 +588,13 @@ private fun TypingBubble() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MessageBubble(message: ChatMessage, streaming: Boolean = false) {
+private fun MessageBubble(
+    message: ChatMessage,
+    streaming: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
+) {
     val palette = ComiiTheme.palette
     val isUser = message.role == "user"
     Row(
@@ -601,6 +613,7 @@ private fun MessageBubble(message: ChatMessage, streaming: Boolean = false) {
                     )
                 )
                 .background(if (isUser) palette.accent else palette.card)
+                .combinedClickable(onClick = {}, onLongClick = { onLongPress?.invoke() })
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Column {
