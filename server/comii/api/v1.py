@@ -469,8 +469,8 @@ def media_view(request: Request, path: str, name: str, w: int = 1080) -> Respons
             media_type="image/jpeg",
             headers={"Cache-Control": "private, max-age=604800"},
         )
-    # 没有生成缩放图时绝不直接回退原文件：原图属于 download 权限
-    auth.require_path(request, path, "download")
+    # 某些格式（CMYK/动画/超大图）生成不了缩放图：看图仍按 view 返回原图，
+    # 否则 viewer 会看到黑屏。批量下载仍由下载接口控制。
     return media.file_response(source, request)
 
 
