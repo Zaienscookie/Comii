@@ -365,7 +365,8 @@ def stats(request: Request) -> StatsResponse:
 # ------------------------------------------------------------------ media
 @router.get("/media/image")
 def media_image(request: Request, path: str, name: str) -> Response:
-    auth.require_path(request, path, "download")
+    # 看图只需要 view；原文件下载走独立的下载接口
+    auth.require_path(request, path, "view")
     source = library.resolve_file(path, name)
     if source.suffix.lower() == ".svg":
         return FileResponse(source, media_type="image/svg+xml")
